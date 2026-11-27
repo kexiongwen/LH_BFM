@@ -33,8 +33,8 @@ class BaseBFM:
         Truncation level of the loading matrix (number of columns).
     a, c1, c2 : float
         Hyperparameters of the L_{1/2} prior's lambda hyperprior
-        Ga(a + k^{c1}, k^{-c2}); all must be > 0.  The defaults a = 10,
-        c1 = 2.3, c2 = 1.0 satisfy the theory conditions a >= 4 and
+        Ga(a + k^{c1}, k^{-c2}); all must be > 0.  The defaults a = 4,
+        c1 = 2.5, c2 = 1.0 satisfy the theory conditions a >= 4 and
         q = 4(c1 + c2) > 1.
     a_sigma, b_sigma : float
         Inverse-gamma hyperparameters of sigma_j^2 ~ IG(a_sigma,
@@ -57,8 +57,8 @@ class BaseBFM:
     def __init__(
         self,
         K,
-        a=10.0,
-        c1=2.3,
+        a=4.0,
+        c1=2.5,
         c2=1.0,
         a_sigma=1.0,
         b_sigma=1.0,

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bfm-lh"
 version = "0.1.0"
-description = "Bayesian factorization via L_{1/2} shrinkage: unified sklearn-style interface to the JAX Gibbs sampler and CAVI"
+description = "Bayesian factorization via L_{1/2} shrinkage with JAX Gibbs sampling, CAVI and rotation-scale-rotation variational inference"
 requires-python = ">=3.12"
 dependencies = ["jax", "numpy"]
 license = "GPL-2.0-only"
@@ -15,7 +15,7 @@ license-files = ["LICENSE"]
 plot = ["matplotlib"]
 ess = ["arviz>=1.0.0"]
 rsp = ["optax>=0.2.8"]
-examples = ["matplotlib", "arviz>=1.0.0", "optax>=0.2.8", "scipy"]
+examples = ["matplotlib", "plotnine", "arviz>=1.0.0", "optax>=0.2.8", "scipy"]
 test = ["pytest", "scipy"]
 
 [tool.setuptools]

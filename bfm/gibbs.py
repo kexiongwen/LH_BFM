@@ -34,7 +34,7 @@ class GibbsBFM(BaseBFM):
         Truncation level of the loading matrix (number of columns).
     a, c1, c2 : float
         Hyperparameters of the L_{1/2} shrinkage prior; the defaults
-        a = 10, c1 = 2.3, c2 = 1.0 satisfy the paper's theory conditions.
+        a = 4, c1 = 2.5, c2 = 1.0 satisfy the paper's theory conditions.
     a_sigma, b_sigma : float
         Inverse-gamma hyperparameters of the noise variances.
     center : bool, default True
@@ -45,13 +45,13 @@ class GibbsBFM(BaseBFM):
     seed : int or None
         Seed for the Gibbs draws. None draws a random seed. With fixed
         initialization, the same seed on the same backend reproduces the chain.
-    init_method : {"principal_factor", "spectral_varimax"}, default "principal_factor"
-        The principal-factor start uses leading covariance eigenvectors and
-        a common noise variance. The spectral-varimax start uses rotated and
-        ordered spectral loadings and a residual variance seed per variable.
+    init_method : {"spectral_varimax"}, default "spectral_varimax"
+        The spectral-varimax start uses rotated and ordered spectral loadings
+        and a residual variance estimate per variable. Sweep counting starts
+        after initialization.
     init_seed : nonnegative int, default 2026
-        Seed for spectral-varimax loading columns beyond the numerical data
-        rank, independent of the Gibbs draws. Ignored by principal_factor.
+        Seed for extra spectral loading columns beyond the numerical rank
+        of X. The Gibbs sweeps use the separate sampling seed ``seed``.
     graph : bool, default False
         On a GPU backend, record each compiled chunk as one CUDA graph
         (XLA command buffers); elsewhere a warning is issued and the
@@ -157,8 +157,8 @@ class GibbsBFM(BaseBFM):
     def __init__(
         self,
         K,
-        a=10.0,
-        c1=2.3,
+        a=4.0,
+        c1=2.5,
         c2=1.0,
         a_sigma=1.0,
         b_sigma=1.0,
@@ -171,7 +171,7 @@ class GibbsBFM(BaseBFM):
         verbose=True,
         chi2_max_normals=8_000_000,
         chi2_chunk_elems=1 << 22,
-        init_method="principal_factor",
+        init_method="spectral_varimax",
         init_seed=2026,
     ):
         super().__init__(

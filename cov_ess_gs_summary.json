@@ -1,0 +1,19 @@
+{
+  "method": "bulk",
+  "quantity": "entrywise ESS of Sigma_s = B_s B_s.T + diag(sigma2_s), used for the posterior covariance mean",
+  "triangle": "upper",
+  "include_diagonal": true,
+  "n_draws": 1000,
+  "matrix_shape": [
+    1956,
+    1956
+  ],
+  "n_entries": 1913946,
+  "min": 4.682190595356555,
+  "median": 860.726667987238,
+  "mean": 651.152158683219,
+  "max": 1421.7625718884942,
+  "quantile_25": 112.97961025092856,
+  "quantile_75": 967.0808081331882,
+  "ess_file": "/Users/kxw/Documents/GitHub/LH_BFM/cov_ess_gs_upper.npy"
+}

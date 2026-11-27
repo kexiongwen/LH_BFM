@@ -1,0 +1,178 @@
+{
+  "configuration": {
+    "demo": 1,
+    "data_seed": 11,
+    "true_rank": 5,
+    "method": "gibbs",
+    "shape": [
+      100,
+      1956
+    ],
+    "fit": {
+      "K": 50,
+      "a": 4.0,
+      "c1": 2.5,
+      "c2": 1.0,
+      "a_sigma": 1.0,
+      "b_sigma": 0.3,
+      "center": false,
+      "n_iter": 20000,
+      "burn_in": 10000,
+      "thin": 10,
+      "seed": 2026,
+      "init_method": "prior",
+      "init_seed": 2026,
+      "verbose": true
+    }
+  },
+  "data_sha256": {
+    "X": "7db9bf3c9e38f83c603486ed8e1d318adbb5408996885d57ca30cf010151767d",
+    "loadings": "aefd3861ba3f6c7c4c875b5439baee7171712e5af073b3b1a4f5bbb3a6b75181",
+    "variances": "d768d296a881e2f7df22123697bdf8a99e7a4b2dd2deafb5493d386fb78c0b0f",
+    "covariance": "afb0899ec78f80dbe45b4c319a3e30a948cdef82ba22531b936b028bfdc72f77"
+  },
+  "dataset_comparison": {
+    "baseline": "/Users/kxw/Documents/GitHub/LH_BFM/examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo1",
+    "historical_x_sha256": "7db9bf3c9e38f83c603486ed8e1d318adbb5408996885d57ca30cf010151767d",
+    "observed_x_sha256": "7db9bf3c9e38f83c603486ed8e1d318adbb5408996885d57ca30cf010151767d",
+    "observed_x_exact_match": true,
+    "truth_hashes_match": true,
+    "dataset_source": "archived X and truth of b_sigma=1 run"
+  },
+  "generated_utc": "2026-11-27T05:00:35.111642+00:00",
+  "environment": {
+    "python": "3.14.7",
+    "numpy": "2.5.3",
+    "jax": "0.11.2",
+    "jaxlib": "0.11.2",
+    "backend": "cpu",
+    "device": "cpu:0",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "fit": {
+    "n_draws": 1000,
+    "seed": 2026,
+    "fit_wall_sec": 1685.8021352079995,
+    "scan_sec": 1679.2050607080018,
+    "gamma_mode": "exact",
+    "dtype": "float32",
+    "initialization": {
+      "method": "prior",
+      "seed": 2026,
+      "precision": "float32"
+    }
+  },
+  "metrics": {
+    "n_factors_credible": 3,
+    "active_factor_indices_1_based": [
+      1,
+      2,
+      3
+    ],
+    "active_loading_entries_per_column": [
+      862,
+      653,
+      882,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "credible_interval": {
+      "level": 0.95,
+      "interval": "hpd",
+      "use_aligned": false
+    },
+    "covariance_posterior_mean_frobenius": 560.649879626973,
+    "covariance_posterior_mean_relative_frobenius": 0.47300454901155053,
+    "covariance_support": {
+      "0.0001": {
+        "tp": 587030,
+        "fp": 1324184,
+        "fn": 0,
+        "tn": 776,
+        "fdr": 0.6928496756511829,
+        "fndr": 0.0
+      },
+      "0.01": {
+        "tp": 587030,
+        "fp": 1252600,
+        "fn": 0,
+        "tn": 72360,
+        "fdr": 0.680897789229356,
+        "fndr": 0.0
+      }
+    }
+  },
+  "ess": {
+    "method": "bulk",
+    "use_aligned": false,
+    "n_chains": 1,
+    "n_draws": 1000,
+    "B": {
+      "min": 3.396849356945756,
+      "median": 967.3744083015233,
+      "mean": 946.5261057955322,
+      "max": 1316.5933714308994,
+      "n_entries": 97800,
+      "n_below_400": 1728,
+      "n_draws": 1000
+    },
+    "sigma2": {
+      "min": 576.3228436229973,
+      "median": 965.8749246312011,
+      "mean": 956.4561652674672,
+      "max": 1261.7919822091874,
+      "n_entries": 1956,
+      "n_below_400": 0,
+      "n_draws": 1000
+    }
+  },
+  "postprocessing": {
+    "source": "/Users/kxw/Documents/GitHub/LH_BFM/examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/metrics.py",
+    "duration_sec": 40.73047512499761
+  }
+}

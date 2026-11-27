@@ -31,7 +31,7 @@ class CaviBFM(BaseBFM):
         Truncation level (upper bound on the number of factors).
     a, c1, c2 : float
         Hyperparameters of the L_{1/2} shrinkage prior; the defaults
-        a = 10, c1 = 2.3, c2 = 1.0 satisfy the paper's theory conditions.
+        a = 4, c1 = 2.5, c2 = 1.0 satisfy the paper's theory conditions.
     a_sigma, b_sigma : float
         Inverse-gamma hyperparameters of the noise variances.
     center : bool, default True
@@ -48,14 +48,16 @@ class CaviBFM(BaseBFM):
     initial_state : dict or None, default None
         Warm start with mu (p, K), V (p, K, K), W (n, K), Phi (K, K);
         validated and normalized by the underlying driver.
-    init_method : {"spectral", "spectral_varimax"}, default "spectral"
+    init_method : {"spectral", "spectral_varimax", "standard_normal"}, default "spectral"
         The spectral starts use per-variable noise-scaled covariances and
         prior-aware column ordering. "spectral_varimax" first rotates the
         retained spectral loadings after fixing the noise seeds and before
-        generating any extra columns.
+        generating any extra columns. "standard_normal" samples independent
+        N(0, 1) loading means, with I/n loading covariance and unit expected
+        residual variances at iteration zero.
         A supplied ``initial_state`` takes precedence.
     init_seed : int, default 2026
-        Nonnegative seed used only to generate spectral tail columns.
+        Nonnegative seed for spectral tail columns or standard-normal loadings.
     precision : {"float32", "float64"}, default "float32"
         Precision of data, initialization, updates and ELBO stopping checks.
         Float64 explicitly enables JAX's process-wide ``jax_enable_x64``
@@ -185,8 +187,8 @@ class CaviBFM(BaseBFM):
     def __init__(
         self,
         K,
-        a=10.0,
-        c1=2.3,
+        a=4.0,
+        c1=2.5,
         c2=1.0,
         a_sigma=1.0,
         b_sigma=1.0,
@@ -225,6 +227,9 @@ class CaviBFM(BaseBFM):
     def _inference_dtype(self):
         return resolve_precision(self.precision)
 
+    def _driver_options(self, dtype):
+        return {}
+
     def _fit_arrays(self, Xc):
         # Posterior-moment cache (Sigma_mean_/Sigma_var_); a new fit must not
         # reuse moments of the previous fit.
@@ -251,6 +256,7 @@ class CaviBFM(BaseBFM):
             init_method=self.init_method,
             init_seed=self.init_seed,
             precision=self.precision,
+            **self._driver_options(Xc.dtype),
         )
         self.raw_output_ = out
         self.mu_ = np.asarray(out["mu"])

@@ -5,14 +5,13 @@ JAX Gibbs sampler for the Bayesian factor model with the L_{1/2}
 shrinkage prior (paper: "Bayesian factorization via L_{1/2}
 shrinkage").
 
-Single precision (float32) throughout; all sampler functions take an
-explicit jax.random.PRNGKey as first argument.  The driver GS_LH returns
-posterior draws as host-side numpy arrays.
+Gibbs sweeps use float32 and explicit JAX keys. The driver GS_LH uses
+init_seed for the initial state and seed for the sweeps, and returns
+posterior draws as host-side NumPy arrays.
 
 Public API
 ----------
 GS_LH          : full Gibbs sampler driver (chunked jax.lax.scan chain)
-Initialization : principal-factor initialization for (B, sigma2)
 shrinkage      : L_{1/2} shrinkage-parameter draw given B (lambda, tau -> w)
 inv_gauss      : InvGauss(mu, 1) sampler (Michael-Schucany-Haas)
 eta_sample     : latent-factor draw eta | B, Omega, X
@@ -52,12 +51,11 @@ from .Chi2 import (chi2_plan_cost, gamma_sample, make_chi2_mask,
 from .Shrinkage import inv_gauss, shrinkage
 from .Sigma2_sample import sigma2_sample
 from .B_sample import B_sample
-from .GS_LH import GS_LH, Initialization
+from .GS_LH import GS_LH
 from .ESS import ess, ess_summary
 
 __all__ = [
     "GS_LH",
-    "Initialization",
     "shrinkage",
     "inv_gauss",
     "eta_sample",

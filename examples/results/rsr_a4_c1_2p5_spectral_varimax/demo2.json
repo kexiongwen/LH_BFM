@@ -1,0 +1,73 @@
+{
+  "demo": "demo2",
+  "shape": [
+    100,
+    1000
+  ],
+  "true_rank": 5,
+  "hyperparameters": {
+    "a": 4.0,
+    "c1": 2.5,
+    "c2": 1.0,
+    "a_sigma": 1.0,
+    "b_sigma": 1.0
+  },
+  "K": 50,
+  "center": true,
+  "precision": "float32",
+  "initialization_method": "spectral_varimax",
+  "init_seed": 2026,
+  "varimax_n_iter": 55,
+  "initial_rank": 50,
+  "n_iter": 88,
+  "stop_reason": "tol",
+  "converged": true,
+  "elbo_initial": -2402615.547810823,
+  "elbo_final": -142940.70493146824,
+  "elbo_last_change": 0.08456005156040192,
+  "timing_sec": {
+    "initialization": 1.7118631670000468,
+    "compilation": 3.4610790829992766,
+    "loop": 22.359418583999286,
+    "wall": 27.652059583000664
+  },
+  "rsr": {
+    "accepted_sweeps": 88,
+    "cavi_gain_sum": 1093525.875,
+    "rsr_gain_sum": 1166148.875,
+    "accepted_pairs_sum": 5922,
+    "scale_certified_fraction": 0.9997727272727273,
+    "bound_valid_fraction": 0.0
+  },
+  "n_factors": {
+    "credible": 6,
+    "linf": 6
+  },
+  "covariance": {
+    "true_frobenius": 271.4207660319169,
+    "plugin_frobenius": 76.5002989620629,
+    "plugin_relative": 0.28185131182286577,
+    "mean_frobenius": 76.49945826609407,
+    "mean_relative": 0.2818482144328571
+  },
+  "noise_mae": 0.0627914945644046,
+  "principal_cosines": [
+    0.9915907033824647,
+    0.9810624888566726,
+    0.9790130369488527,
+    0.9776465627625609,
+    0.9747686057871727
+  ],
+  "sparsity": {
+    "tp": 202174,
+    "fp": 194443,
+    "fn": 11627,
+    "tn": 91256,
+    "fdr": 0.4902538216970024,
+    "fndr": 0.11301186784988773
+  },
+  "n_factors_aligned": {
+    "credible": 6,
+    "linf": 6
+  }
+}

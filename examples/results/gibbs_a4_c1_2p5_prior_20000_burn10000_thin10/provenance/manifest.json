@@ -1,0 +1,170 @@
+{
+  "schema_version": 2,
+  "claim_id": "gibbs_prior20k_vs_archived_spectral_final_aggregation",
+  "repository": {
+    "commit": "57f74c3c2aca90b44b0210f0917854c389223ef6",
+    "dirty": true
+  },
+  "command": [
+    "/usr/bin/env",
+    "PYTHONPATH=.",
+    "/opt/miniconda3/bin/python",
+    "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/summary.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "Python",
+        "version": "3.14.7"
+      },
+      {
+        "name": "numpy",
+        "version": "2.5.3"
+      },
+      {
+        "name": "jax",
+        "version": "0.11.2"
+      },
+      {
+        "name": "jaxlib",
+        "version": "0.11.2"
+      },
+      {
+        "name": "scipy",
+        "version": "1.18.1"
+      }
+    ],
+    "hardware": "arm64",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "mathematics": {
+    "assertion_tested": "The two demo summary rows and four comparison rows reproduce the supplied posterior metrics and configurations for these two runs per demo.",
+    "coefficient_domain": "Exact integer counts and machine-precision summaries parsed from JSON.",
+    "conventions": "Single chains, raw 95% HPD loading intervals, bulk ESS, covariance support counted over the strict upper triangle.",
+    "inputs": [
+      "Four Gibbs result JSON records and the original two-row spectral CSV."
+    ],
+    "bounds": {
+      "demos": [
+        1,
+        2
+      ],
+      "n": 100,
+      "p": [
+        1956,
+        1000
+      ],
+      "K": 50,
+      "retained_draws_each_prior": 1000,
+      "retained_draws_each_spectral": 500,
+      "thresholds": [
+        0.0001,
+        0.01
+      ]
+    },
+    "non_claims": [
+      "Differences cannot be isolated to initialization because the observed matrices differ and the chain lengths differ.",
+      "This deterministic aggregation does not establish single-chain convergence."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-11-27T03:28:22.320476+00:00",
+    "runtime_seconds": 1.117920458998924,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 120,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": null
+    }
+  },
+  "input_artifacts": [
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_spectral_varimax_10000_burn5000_thin10/demo1/gibbs.json",
+      "sha256": "91ef1e627bf5e79ed7666b4b81fc910a173c4784f1b0f4a0ccf54b17765ec88e",
+      "sha256_after": "91ef1e627bf5e79ed7666b4b81fc910a173c4784f1b0f4a0ccf54b17765ec88e"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_spectral_varimax_10000_burn5000_thin10/demo2/gibbs.json",
+      "sha256": "ad4ee86f906d9b2a6b55fb8b33f86d43330c35bf4dcd64cdf114cf2e2f20c241",
+      "sha256_after": "ad4ee86f906d9b2a6b55fb8b33f86d43330c35bf4dcd64cdf114cf2e2f20c241"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo1/gibbs.json",
+      "sha256": "1f7f33d713c4666387b23c590c0d330318d33de63be0b61f23e4983050df9a6a",
+      "sha256_after": "1f7f33d713c4666387b23c590c0d330318d33de63be0b61f23e4983050df9a6a"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo2/gibbs.json",
+      "sha256": "a572cc5277de870387825a7c1fe30dc3e8e6d031e4597c1e3fec30f04649d9d5",
+      "sha256_after": "a572cc5277de870387825a7c1fe30dc3e8e6d031e4597c1e3fec30f04649d9d5"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_spectral_varimax_10000_burn5000_thin10/summary.csv",
+      "sha256": "d72f9c545f324bc4e55efe166d6ed19aadace1825517424038eb8a7adf52cfb2",
+      "sha256_after": "d72f9c545f324bc4e55efe166d6ed19aadace1825517424038eb8a7adf52cfb2"
+    },
+    {
+      "path": "examples/rsr_comparison.py",
+      "sha256": "a8d7d6454d768d02c8be9fa74f5f63eb863d7b1bd6860729109480b0246f8d4b",
+      "sha256_after": "a8d7d6454d768d02c8be9fa74f5f63eb863d7b1bd6860729109480b0246f8d4b"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/summary.py",
+      "sha256": "cc754753343ea881d0cab410bd9bce31f1f1ec8c9125c39f2d3fdbc6ef8e15be",
+      "sha256_after": "cc754753343ea881d0cab410bd9bce31f1f1ec8c9125c39f2d3fdbc6ef8e15be"
+    }
+  ],
+  "declared_results": [
+    "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/summary.csv",
+    "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/comparison.csv"
+  ],
+  "outputs": [
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/summary.csv",
+      "sha256": "1acc60e5b150cb0615d461a62d2193d887ed68f6ca947907adf4fe9eb9d823d5",
+      "kind": "result"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/comparison.csv",
+      "sha256": "cf18a48fdb326d80b335ddf6bc0414cf56c29d8894d3e04f412f7e3fc963b46d",
+      "kind": "result"
+    }
+  ],
+  "checks": [
+    "All declared input file hashes are identical before and after aggregation.",
+    "Historical CSV rows reproduce exactly from the archived JSON; per-pair settings, true covariance hashes, and actual X match flags were checked.",
+    "Per-entry HPD column and ESS counts are dimensionally consistent. Counts partition the unique variable pairs and reproduce the FDR/FNDR values.",
+    "Reopened the output CSVs, checked row count/order, draw counts, input-match flags, and exact serialization of factor counts and relative Frobenius errors against the four input JSONs."
+  ],
+  "result": "Two current and four comparative records produced; their covariance errors and credible factor counts agree with the saved records. See comparison.csv for the numerical values.",
+  "residual_risks": [
+    "The scope of this manifest is the aggregation from saved posterior summaries. Simulation and Markov chain sampling are recorded in each demo result.",
+    "Historical observed X matrices are unavailable; their hashes differ from the newly archived observations."
+  ],
+  "archived_scripts": [
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/data.py",
+      "sha256": "e31e611460bf019e1e0a48b183ee02b7b5b5adb393513d77934d63a4a10fe634"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/fit.py",
+      "sha256": "ce99f598a031cfda51ea46ce1c4db2c974a6087f8e6cda97ee166cc5ff54d2c8"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/metrics.py",
+      "sha256": "024f2912e889342c7493465c7e5ba8d11f173e47b16f8528e5950691c021b756"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/summary.py",
+      "sha256": "cc754753343ea881d0cab410bd9bce31f1f1ec8c9125c39f2d3fdbc6ef8e15be"
+    }
+  ]
+}

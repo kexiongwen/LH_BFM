@@ -1,0 +1,39 @@
+# Full LH_BFM workflow: BFM, PBMC, plotting, tests, and notebooks.
+# Python >= 3.12 is required.
+# For NVIDIA GPUs, install the matching JAX CUDA build before this file,
+# for example: python -m pip install "jax[cuda12]".
+
+# Build
+setuptools>=77
+wheel
+
+# Core numerical computing and BFM features
+numpy
+jax
+jaxlib
+scipy
+optax>=0.2.8
+arviz>=1.0.0
+
+# Plotting
+matplotlib
+plotnine
+seaborn
+
+# PBMC and single-cell analysis
+scanpy
+anndata
+pandas
+scikit-learn
+scikit-misc
+python-igraph
+umap-learn
+h5py
+numba
+
+# Tests and notebooks
+pytest
+jupyterlab
+ipykernel
+nbformat
+nbclient

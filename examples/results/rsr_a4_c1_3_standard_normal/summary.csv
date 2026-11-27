@@ -1,0 +1,3 @@
+demo,a,c1,c2,method,initialization,converged,stop_reason,sweeps,accepted_rsr_sweeps,final_increment,final_elbo_float64,fit_wall_sec,true_rank,factors_credible_95,covariance_frobenius,covariance_relative_frobenius,covariance_threshold,fdr,fndr
+1,4.0,3.0,1.0,rsr,standard_normal,True,tol,221,215,0.07157886028289795,-348847.14664589893,32.19322249999823,5,5,397.08483562379297,0.3350093176128485,0.0001,0.692760134341224,0.0
+2,4.0,3.0,1.0,rsr,standard_normal,True,tol,48,48,0.07852435111999512,-143142.9845255632,9.424696957998094,5,5,80.53831347569118,0.29672863522248155,0.0001,0.5709296768000514,0.09208819714656291

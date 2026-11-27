@@ -1,14 +1,14 @@
 # BFM — Bayesian Factorization via L₁/₂ Shrinkage
 
-**A unified, scikit-learn-style interface to the JAX Gibbs sampler and CAVI for
+**A unified, scikit-learn-style interface to Gibbs sampling, CAVI and VI-RSR for
 the Bayesian factor model with an L₁/₂ shrinkage prior.**
 
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![JAX](https://img.shields.io/badge/powered%20by-JAX-orange)](https://github.com/jax-ml/jax)
 [![License](https://img.shields.io/badge/license-GPL--2.0--only-blue)](LICENSE)
 
-`bfm` (distribution name `bfm-lh`) packages the two inference algorithms of the
-paper *Bayesian factorization via L₁/₂ shrinkage* behind one API. It is a
+`bfm` (distribution name `bfm-lh`) implements the inference algorithms of the
+paper *Bayesian factorization via L₁/₂ shrinkage* and a parameter-expanded CAVI estimator. It is a
 JAX implementation with float32 defaults, optional float64 CAVI, GPU acceleration, RSP factor
 alignment, ESS diagnostics, and exact posterior covariance moments.
 
@@ -16,8 +16,9 @@ alignment, ESS diagnostics, and exact posterior covariance moments.
 |---|---|---|---|
 | `GibbsBFM` | exact Gibbs sampling (MCMC) | slower, exact | posterior uncertainty, ESS, factor scores |
 | `CaviBFM` | coordinate-ascent variational inference | fast, deterministic | large problems, quick exploration, ELBO diagnostics |
+| `RsrBFM` | CAVI with rotation–scale–rotation updates | data-dependent | optimizing factor orientation and scale during fitting |
 
-Both estimators share loading/noise/covariance accessors, optional RSP factor
+All three estimators share loading/noise/covariance accessors, optional RSP factor
 alignment, and support `center=True` preprocessing.
 
 ---
@@ -33,6 +34,7 @@ alignment, and support `center=True` preprocessing.
 - [Effective sample size](#effective-sample-size)
 - [Parameters and conventions](#parameters-and-conventions)
 - [CAVI initialization](#cavi-initialization)
+- [Parameter-expanded CAVI](#parameter-expanded-cavi)
 - [Examples](#examples)
 - [Notes](#notes)
 - [License](#license)
@@ -86,21 +88,21 @@ vi.converged_, vi.stop_reason_, vi.n_iter_
 vi.plot_elbo(show=True)  # requires matplotlib
 ```
 
-Both estimators are fitted with scikit-learn conventions (`fit` returns
+The estimators follow scikit-learn conventions (`fit` returns
 `self`) and accept `center=True` by default. The center means are computed
 and subtracted in float64, then the centered matrix is cast to the inference
 precision: float32 by default, or float64 for CAVI's explicit opt-in.
 
 ## Common API
 
-After `fit`, both estimators expose:
+After fitting, the three estimators expose the following summaries.
 
 | Attribute / method | Meaning |
 |---|---|
-| `B_hat_` | loading point estimate: posterior mean for `GibbsBFM`, variational mean for `CaviBFM` |
+| `B_hat_` | loading point estimate: posterior mean for `GibbsBFM`, variational mean for `CaviBFM` and `RsrBFM` |
 | `sigma2_hat_` | noise-variance point estimate |
 | `Sigma_` | `B_hat_ @ B_hat_.T + diag(sigma2_hat_)` |
-| `n_factors(level=0.95, ...)` | number of active factor columns from marginal credible intervals; `CaviBFM` also supports `method="linf"` (see below) |
+| `n_factors(level=0.95, ...)` | number of active factor columns from marginal credible intervals; both VI estimators also support `method="linf"` (see below) |
 | `active_entries(...)` | entrywise active mask behind `n_factors()` |
 | `x_offset_` | column means removed when `center=True`, stored as float64 |
 | `raw_output_` | the underlying driver's full return value |
@@ -108,7 +110,7 @@ After `fit`, both estimators expose:
 
 `GibbsBFM` additionally provides `B_samples_`, `sigma2_samples_`, `ess()`,
 `ess_summary()`, `sample_factors()`, and Monte Carlo covariance moments.
-`CaviBFM` additionally provides the ELBO history, convergence diagnostics, and
+`CaviBFM` and `RsrBFM` additionally provide the ELBO history, convergence diagnostics, and
 exact mean-field covariance moments.
 
 ### CAVI factor selection by column magnitude
@@ -129,8 +131,7 @@ the loading means' precision.  It depends on the data scale and does not
 use posterior uncertainty.  `level` and `interval` apply only to the
 default `method="credible"`.  After alignment, `use_aligned=True` selects
 `mu_aligned_`; rotation can change the count.  The `linf` method is
-available only on `CaviBFM`: passing `method=` to `GibbsBFM.n_factors()`
-or `GibbsBFM.active_entries()` raises `TypeError`.
+available on both VI estimators.
 
 ### Importing driver submodules
 
@@ -153,10 +154,10 @@ from bfm._vi import elbo                           # supported: function
 
 ## Model covariance moments
 
-`Sigma = B B^T + Omega` is the model covariance. Both estimators expose
+`Sigma = B B^T + Omega` is the model covariance. All three estimators expose
 posterior summaries of it.
 
-### Variational (mean-field) moments — `CaviBFM`
+### Variational (mean-field) moments — `CaviBFM` and `RsrBFM`
 
 Exact moments of `Sigma` under the mean-field variational posterior, in
 float64. Mean-field usually underestimates posterior variance.
@@ -284,19 +285,18 @@ Two deliberate wrapper-level differences:
 
 Notable defaults:
 
-- Both estimators use `a=10.0`, `c1=2.3`, and `c2=1.0`. Gibbs runs
+- All three estimators use `a=4.0`, `c1=2.5`, and `c2=1.0`. Gibbs runs
   5,000 sweeps, discards the first 2,500, and retains every subsequent
   sweep (`n_iter=5000`, `burn_in=2500`, `thin=1`).
 - `CaviBFM` stops when the absolute change in the variable part of the ELBO
   falls below `tol=1e-1` or it reaches `max_iter=1000` by default.
   Set `max_iter=None` to run until the tolerance is reached. An ELBO
   decrease larger than `drop_budget=0.5` raises `FloatingPointError`.
-- `GibbsBFM` defaults to `init_method="principal_factor"`. With
-  `init_method="spectral_varimax"`, the chain starts at the sorted spectral
-  loadings and each variable's residual noise variance from the spectral
-  initializer below. The first sweep samples scores and shrinkage parameters
-  conditional on these starting values. `seed` controls Gibbs sampling and
-  `init_seed` controls extra loading columns when `K` exceeds numerical rank.
+- `GibbsBFM` and `GS_LH` use `init_method="spectral_varimax"` for every
+  chain. They initialize loadings with a varimax rotation of the retained
+  spectral factors and use a residual noise variance for each variable.
+  `init_seed` (default 2026) controls extra loading columns when `K` exceeds
+  the numerical rank of the data. `seed` controls the Gibbs sweeps.
 - Hyperparameters violating the paper's conditions (`a >= 4` and
   `4(c1 + c2) > 1`) trigger one `UserWarning` but still run.
 - `thin` follows the `GS_LH` convention: it keeps the **last** sweep of
@@ -315,14 +315,25 @@ Notable defaults:
 
 ## CAVI initialization
 
-Each fit uses one initialization. The default, `init_method="spectral"`, uses
-the SVD loadings directly. Set `init_method="spectral_varimax"` to rotate the
-spectral loadings before starting CAVI. In both `CaviBFM` and `CAVI`, pass
-options following `max_iter` by keyword.
+Each fit uses one initialization. `CaviBFM` and `CAVI` default to
+`init_method="spectral"`, which uses the SVD loadings directly. Set
+`init_method="spectral_varimax"` to rotate the spectral loadings before
+starting CAVI. `RsrBFM` defaults to `init_method="standard_normal"`. Both
+estimators accept either choice. The Gaussian start draws independent
+standard normal loading means in their sampled order with a local NumPy
+generator seeded by `init_seed`. Each loading-row covariance starts at
+`I / n`. The initial noise variance has mean one, with inverse-gamma shape
+`alpha = a_sigma + n/2` and rate `alpha - 1`, requiring `alpha > 1`. The
+initial score update uses precision `alpha / (alpha - 1)`. The iteration-zero
+ELBO includes the expected residual term at this rate. Pass options following
+`max_iter` by keyword.
 
 ```python
+from bfm import CaviBFM, RsrBFM
+
 spectral = CaviBFM(K=50, init_seed=2026).fit(X)  # spectral, float32 by default
 rotated = CaviBFM(K=50, init_method="spectral_varimax", init_seed=2026).fit(X)
+gaussian = RsrBFM(K=50, init_seed=2026).fit(X)  # standard normal by default
 
 # Double precision from prepared data through initialization and every sweep.
 spectral64 = CaviBFM(K=50, init_method="spectral", init_seed=2026,
@@ -360,7 +371,7 @@ This opt-in enables JAX's process-wide x64 flag and leaves it enabled; the
 default float32 path does not change the flag. `precision_` and `dtype_` record
 the fitted precision. This controls arithmetic accuracy; the stopping rule
 remains the absolute change in the ELBO variable part.
-Constant columns are rejected with their indices so the caller can handle them
+The spectral initializers report constant columns by index so the caller can handle them
 explicitly. If all nonzero spectral directions are retained, the initial noise
 seeds equal the specified 5% floors. These constants are reproducible initial
 choices, not statistically optimal noise estimates.
@@ -376,6 +387,63 @@ Compilation and iteration times are available as `compile_sec_` and `runtime_sec
 CAVI updates scores, loadings, auxiliary factors, then noise. The final two updates make the
 simplified ELBO valid at every completed sweep.
 
+## Parameter-expanded CAVI
+
+`RsrBFM` fits the same LH prior as `CaviBFM` and defaults to
+`init_method="standard_normal"`. The following fits start from the same
+Gaussian moments. Use `init_method="spectral_varimax"` for a paired
+comparison from rotated spectral loadings.
+
+```python
+from bfm import CaviBFM, RsrBFM
+
+options = dict(K=50, init_method="standard_normal", init_seed=2026)
+vi = CaviBFM(**options).fit(X)
+rsr = RsrBFM(**options).fit(X)
+print(vi.elbo_[-1], rsr.elbo_[-1], rsr.rsr_diagnostics_["accepted"].sum())
+```
+
+After each coordinate sweep, RSR rotates the Gaussian loading and score
+moments, optimizes the positive column scales, rotates again and checks the
+scales once more. Each destination column retains its own prior weight
+`2*p + a + k**c1` and rate `k**(-c2)`. The driver checks the actual ELBO gain
+using the stored means, variances and refreshed rates. If a proposal fails
+the numerical or ascent checks, the fit continues from the completed CAVI
+sweep. Optional `align_factors()` acts on summaries after fitting.
+
+With loading second moments $M_j=V_j+\mu_j\mu_j^\top$ and score second
+moment $T=W^\top W+n\Phi$, the rotation and scaling steps search for an
+increase in the following objective. Its change from $G=I$ equals the
+profiled ELBO gain in exact arithmetic.
+
+$$
+J(G)=(p-n)\log|\det G|
+ -\tfrac12\operatorname{tr}(G^{-1}TG^{-\top})
+ -\sum_{k=1}^K (2p+a+k^{c_1})\log\!\left[
+ k^{-c_2}+\sum_{j=1}^p(g_k^\top M_jg_k)^{1/4}\right],
+$$
+
+where $g_k$ is column $k$ of $G$. The score and loading transformations
+preserve the mean reconstruction and the expected squared residuals.
+
+The outer tolerance is the absolute change in ELBO per sweep. RSR evaluates
+gains term by term in the inference precision and accumulates the reported
+history in host float64. `rotation_tol` and `scale_tol` default to
+`1e-3` and `1e-4` in float32, or `1e-8` and `1e-6` in float64.
+`rotation_max_sweeps=5`, `polish_steps=3` and `scale_max_iter=50` control
+the inner budgets. `rsr_diagnostics_` records the coordinate gain, accepted
+expansion gain, acceptance flag, number of accepted pair moves in the proposal,
+per-column scale checks and a spectral gap at the retained state. A false
+`bound_valid` and a NaN gap indicate an unresolved rotational bound.
+
+Run `python -m examples.rsr_comparison` from the project root for the two
+paired simulation designs. Each design uses the same data and initial state
+for the two methods under each initialization. The [comparison results](examples/results/rsr_comparison/)
+include timings, estimated ELBOs, independent float64 evaluations at the fitted
+states, factor counts and covariance recovery metrics. The script resumes from
+completed fit records. For a fresh measurement, pass `--output` with a new
+directory.
+
 ## Examples
 
 Install all Python dependencies used by the notebooks, including SciPy:
@@ -384,7 +452,7 @@ Install all Python dependencies used by the notebooks, including SciPy:
 pip install -e ".[examples]"
 ```
 
-The notebooks in [`examples/`](examples/) run both estimators on the same
+The notebooks in [`examples/`](examples/) run `GibbsBFM` and `CaviBFM` on the same
 synthetic data and cover factor-dimension selection, noise/covariance recovery,
 CAVI ELBO trajectories, ESS diagnostics, and RSP alignment:
 
@@ -396,10 +464,12 @@ To use an NVIDIA GPU, set `MODE = "gpu"` in a CUDA-enabled Linux/WSL2 Jupyter
 kernel, then restart the kernel and run all cells. Saved outputs reflect the
 last execution; rerun the notebooks to reproduce results.
 
-Both notebooks fit Gibbs and CAVI in float32 with `c1=2.3` and
-`init_method="spectral_varimax"`. Each Gibbs chain runs 5,000 sweeps with seed
-2026, discards the first 2,500, and retains every subsequent sweep. CAVI uses
-`max_iter=None` and an absolute ELBO change tolerance of 0.1.
+Both notebooks explicitly select `init_method="spectral_varimax"` for Gibbs
+and CAVI and use float32. Demo 1 uses `c1=2.5` and runs 20,000 Gibbs sweeps,
+discards 10,000 and keeps every tenth sweep thereafter. Demo 2 uses `c1=2.3`
+and keeps all 2,500 sweeps after its 2,500-sweep burn-in. Both Gibbs chains
+use seed 2026. CAVI uses `max_iter=None` and an absolute ELBO change
+tolerance of 0.1.
 
 For all four Gibbs settings below, the 95% credible intervals selected the
 first five factors before and after alignment in both datasets. The table
@@ -417,7 +487,7 @@ locally. Their first axis indexes sweeps 2,501 through 5,000 in order.
 
 In the earlier Gibbs runs at `c1=2.0`, the 95% credible intervals selected
 five factors in both examples before and after alignment. Switching from
-principal-factor to spectral-varimax initialization changes the relative
+the former principal-factor initialization to spectral-varimax changed the relative
 Frobenius error of the posterior mean covariance from 0.304390 to 0.304012
 in [demo 1](validation/2026-11-18-gs-spectral-varimax/demo1.json) and from
 0.259528 to 0.250456 in [demo 2](validation/2026-11-18-gs-spectral-varimax/demo2.json).

@@ -7,7 +7,8 @@ reported history.  This block order matches the paper's Algorithm 1:
 the closed form is exact only at states where beta_j = b_sigma +
 R_j / 2 and m_k = sum_j E[B_jk^2]^{1/4} + k^{-c2} hold for the current
 (W, Phi, mu, V), and ending the sweep with the shrinkage and sigma2
-updates guarantees that.
+updates guarantees that. The standard-normal start uses the general
+noise ELBO at iteration zero because it fixes the initial noise mean to one.
 
 Inference defaults to float32, with explicit float64 opt-in. Data,
 initialization, updates and stopping checks share the selected dtype.
@@ -65,6 +66,7 @@ from ._state import (
 from .B import log_det_V
 from .elbo import elbo, elbo_const
 from .eta import second_moment
+from .gaussian_initialization import gaussian_initialization
 from .spectral_initialization import spectral_initialization
 from .shrinkage import column_weights, update_shrinkage
 from .sigma2 import mean_inverse, update_sigma2
@@ -295,8 +297,8 @@ def _audit_host(state_arrays: dict, upto: int) -> None:
 def CAVI(
     X: jax.Array,
     K: int,
-    a: float = 10.0,
-    c1: float = 2.3,
+    a: float = 4.0,
+    c1: float = 2.5,
     c2: float = 1.0,
     a_sigma: float = 1.0,
     b_sigma: float = 1.0,
@@ -315,6 +317,7 @@ def CAVI(
     init_method: str = "spectral",
     init_seed: int = 2026,
     precision: str = "float32",
+    _rsr_options=None,
 ) -> dict:
     """Coordinate ascent variational inference (Algorithm 1), JAX.
 
@@ -329,8 +332,8 @@ def CAVI(
     K : int
         Truncation level (upper bound on the number of factors).
     a, c1, c2 : float
-        Hyperparameters of the L_{1/2} shrinkage prior.  Defaults a=10,
-        c1=2.3, c2=1.0 satisfy a >= 4 and q = 4(c1 + c2) > 1.
+        Hyperparameters of the L_{1/2} shrinkage prior.  Defaults a=4,
+        c1=2.5, c2=1.0 satisfy a >= 4 and q = 4(c1 + c2) > 1.
     a_sigma, b_sigma : float
         Inverse-gamma hyperparameters of the noise variances.
     tol : float or None, default 1e-1
@@ -353,16 +356,19 @@ def CAVI(
         Phi (K, K); validated (shape, finiteness, SPD) and normalized
         into a self-consistent state (S, rho, m, beta, c and the
         initial ELBO are recomputed).
-    init_method : {"spectral", "spectral_varimax"}, default "spectral"
+    init_method : {"spectral", "spectral_varimax", "standard_normal"}, default "spectral"
         "spectral" uses thin-SVD loadings, a 5% per-variable residual-noise
         floor, loading covariances noise/n, and prior-aware column ordering.
         "spectral_varimax" rotates the retained SVD loadings in the inference
         dtype after fixing the noise seeds and before adding any random tail
-        columns and sorting.
+        columns and sorting. "standard_normal" samples independent standard
+        normal loading means in their original order, sets each loading
+        covariance to I/n, and starts with E[sigma_j^2] = 1. This requires
+        a_sigma + n/2 > 1. The initial score moments use E[1/sigma_j^2].
         A supplied ``initial_state`` takes precedence.
     init_seed : int, default 2026
-        Nonnegative seed used only for spectral tail columns when their
-        number is positive. A supplied initial state needs no seed.
+        Nonnegative seed for the standard-normal loadings or spectral tail
+        columns. A supplied initial state needs no seed.
     precision : {"float32", "float64"}, default "float32"
         Floating dtype for the input, initialization, updates, and ELBO
         stopping checks. Float64 enables the process-wide JAX x64 flag
@@ -445,8 +451,8 @@ def CAVI(
     """
     if tol is None:
         tol = 1e-1
-    if not isinstance(init_method, str) or init_method not in ("spectral", "spectral_varimax"):
-        raise ValueError("init_method must be 'spectral' or 'spectral_varimax'")
+    if not isinstance(init_method, str) or init_method not in ("spectral", "spectral_varimax", "standard_normal"):
+        raise ValueError("init_method must be 'spectral', 'spectral_varimax' or 'standard_normal'")
     dtype = resolve_precision(precision)
     X64 = _validate_args(X, K, a, c1, c2, a_sigma, b_sigma, tol,
                          max_iter, chunk_size, audit_every)
@@ -486,17 +492,22 @@ def CAVI(
 
     # --- initialization ------------------------------------------------
     t_initialization = time.perf_counter()
-    if initial_state is None:
+    if initial_state is not None:
+        state = _normalize_warm_start(
+            X, initial_state, K, a_sigma, b_sigma, shape_k, kneg_c2
+        )
+        initialization_method = "provided"
+    elif init_method == "standard_normal":
+        state = gaussian_initialization(
+            X, K, a_sigma, b_sigma, shape_k, kneg_c2, seed=init_seed,
+        )
+        initialization_method = init_method
+    else:
         state = spectral_initialization(
             X, K, a_sigma, b_sigma, shape_k, kneg_c2, seed=init_seed,
             precision=precision, varimax=(init_method == "spectral_varimax"),
         )
         initialization_method = init_method
-    else:
-        state = _normalize_warm_start(
-            X, initial_state, K, a_sigma, b_sigma, shape_k, kneg_c2
-        )
-        initialization_method = "provided"
     if not bool(state["ok"]):
         raise FloatingPointError(
             "initialization produced a numerically invalid state "
@@ -528,8 +539,10 @@ def CAVI(
     )
 
     history = [const + float(state["elbo_var"])]
+    expanded = _rsr_options is not None
+    algorithm = "VI-RSR" if expanded else "CAVI"
     if verbose:
-        print(f"[CAVI] init      ELBO = {history[0]:.6f}")
+        print(f"[{algorithm}] init      ELBO = {history[0]:.6f}")
 
     # --- runner selection ----------------------------------------------
     use_graph = graph and jax.default_backend() == "gpu"
@@ -558,9 +571,16 @@ def CAVI(
     # --- CAVI sweeps ----------------------------------------------------
     compile_sec = 0.0
     last_audit = 0
+    if expanded:
+        from ._rsr_runner import SweepRecord, make_rsr_chunk, record_buffer, rsr_sweep
+        diagnostics = {key: [] for key in SweepRecord._fields}
     if jit:
-        run_chunk = make_run_chunk(graph=use_graph)
-        buf = jnp.zeros((chunk_size,), dtype=dtype)
+        if expanded:
+            run_chunk = make_rsr_chunk(_rsr_options, use_graph)
+            buf = record_buffer(chunk_size, K, dtype)
+        else:
+            run_chunk = make_run_chunk(graph=use_graph)
+            buf = jnp.zeros((chunk_size,), dtype=dtype)
         # AOT compilation (not timed): one executable, reused by every
         # chunk including the shorter tail (dynamic count).
         t_compile = time.perf_counter()
@@ -577,18 +597,33 @@ def CAVI(
             carry, buf, used = exe(carry, buf, inp, jnp.int32(steps))
             used = int(used)
             _raise_on_error(carry, n_iter + used + 1)
-            vals = (np.asarray(buf[:used]).astype(np.float64) + const).tolist()
+            if expanded:
+                records = jax.tree.map(lambda x: np.asarray(x)[:used], buf)
+            else:
+                vals = (np.asarray(buf[:used]).astype(np.float64) + const).tolist()
         else:
-            carry = sweep(carry, inp)
+            if expanded:
+                carry, record = rsr_sweep(carry, inp, options=_rsr_options)
+                records = jax.tree.map(lambda x: np.asarray(x)[None], record)
+            else:
+                carry = sweep(carry, inp)
             _raise_on_error(carry, n_iter + 1)
-            vals = [const + float(carry.prev_elbo)]
+            if not expanded:
+                vals = [const + float(carry.prev_elbo)]
+        if expanded:
+            for key, values in records._asdict().items():
+                diagnostics[key].append(values)
+            # Accumulate small state-to-state increments on the host to keep
+            # them visible even when the float32 absolute ELBO is large.
+            increments = records.cavi_gain.astype(np.float64) + records.rsr_gain
+            vals = (history[-1] + np.cumsum(increments)).tolist()
         history.extend(vals)
         if verbose:
             for k, v in enumerate(vals, start=n_iter + 1):
                 prev = history[k - 1]
-                print(f"[CAVI] sweep {k:4d}  ELBO = {v:.6f}  d = {v - prev:.3e}")
+                print(f"[{algorithm}] sweep {k:4d}  ELBO = {v:.6f}  d = {v - prev:.3e}")
                 if v < prev - drop_budget:
-                    print("[CAVI] warning: ELBO decreased (numerical issue)")
+                    print(f"[{algorithm}] warning: ELBO decreased (numerical issue)")
         n_iter += len(vals)
         if audit_every and n_iter - last_audit >= audit_every:
             _audit_host(_state_arrays(carry), n_iter)
@@ -629,6 +664,9 @@ def CAVI(
         "elbo_dtype": str(carry.prev_elbo.dtype),
     }
 
+    if expanded:
+        out["rsr_diagnostics"] = {key: np.concatenate(blocks, axis=0)
+                                  for key, blocks in diagnostics.items()}
     if plot:
         plot_elbo(history, show=True)
     return out

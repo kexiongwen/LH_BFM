@@ -29,12 +29,11 @@ draw given B and is regenerated every sweep, so it is not sampler state.
 
 JAX-specific notes
 ------------------
-* Single precision (float32) throughout: X is coerced on entry and
-  every module derives its dtype from it.  jax's x64 mode is neither
-  required nor enabled by this package.
+* The sweeps and chain state use float32. The spectral initialization
+  computes its SVD on the host in float64.
 * Randomness is explicit: `seed` seeds one jax.random.PRNGKey that is
-  split into one key per sweep up front. The optional spectral tail
-  initialization uses a separate NumPy `init_seed`.
+  split into one key per sweep up front. A separate `init_seed` controls
+  extra spectral loading columns beyond the numerical rank of X.
 * The chain is executed as jax.lax.scan over the sweep keys, in chunks
   of at most _CHUNK sweeps: each chunk is ONE compiled XLA While loop
   (the full 4-step sweep inside), with no Python dispatch or host
@@ -72,6 +71,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
+from .._spectral import spectral_seeds
 from .B_sample import B_sample
 from .Chi2 import (
     chi2_plan_cost,
@@ -84,7 +84,7 @@ from .eta_sample import eta_sample
 from .Shrinkage import shrinkage
 from .Sigma2_sample import sigma2_sample
 
-__all__ = ["GS_LH", "Initialization"]
+__all__ = ["GS_LH"]
 
 _F32 = jnp.float32
 
@@ -94,101 +94,6 @@ _F32 = jnp.float32
 _CHUNK = 500
 # Cap on device-side collected draws per chunk, in bytes.
 _CHUNK_BYTES = 256 * 2 ** 20
-
-
-def Initialization(X: jax.Array, r: int) -> tuple[jax.Array, float]:
-    r"""Principal-factor initialization for (B, sigma2).
-
-    Eigen-decomposition of the sample covariance (X is assumed
-    column-centered, as the model has zero mean): with
-    M = X.T / sqrt(n - 1), M M^T = X^T X / (n - 1) = Sigma_hat, and
-    eigenvalues s_i^2 of Sigma_hat (descending),
-
-        sigma2_hat = mean of the trailing eigenvalues {s_i^2}_{i > r},
-        B0         = U_r diag( sqrt(s_1^2 - sigma2_hat, ...) ),
-
-    so that B0 B0^T = U_r diag(s_i^2 - sigma2_hat) U_r^T is the rank-r
-    PSD approximation of Sigma_hat - sigma2_hat I (the factor model
-    decomposes Sigma = B B^T + sigma2 I at initialization).
-
-    Implementation notes (JAX implementation):
-    * the top-r eigenpairs come from one jnp.linalg.eigh of the p x p
-      covariance -- deterministic and exact; the PyTorch reference uses
-      torch.pca_lowrank (randomized SVD), which only pays off for p far
-      beyond the intended use, and this runs ONCE per chain;
-    * the trailing sum uses the exact trace identity
-      sum_{i > r} s_i^2 = tr(Sigma_hat) - sum_{i <= r} s_i^2,
-      with the denominator min(n - 1, p) - r: column-centered X has rank
-      at most min(n - 1, p), so this is exactly the number of trailing
-      eigenvalues that can be nonzero;
-    * s_i^2 - sigma2_hat is floored at 0: top-r components below the
-      noise floor initialize to a zero column instead of NaN.
-
-    Parameters
-    ----------
-    X : array-like, shape (n, p)
-        Column-centered data matrix.
-    r : int
-        Number of leading factors, 1 <= r <= min(n, p) - 2.
-
-    Returns
-    -------
-    B0 : jnp.ndarray, shape (p, r), float32
-        Initial loading matrix.
-    sigma2_hat : float
-        Noise-floor variance estimate (scalar; broadcast to (p,) by the
-        caller for the initial Omega diagonal).
-    """
-    X = jnp.asarray(X, dtype=_F32)
-    n, p = X.shape
-    if not 1 <= r <= min(n, p) - 2:
-        raise ValueError(
-            f"r must be in [1, min(n, p) - 2] = [1, {min(n, p) - 2}], got {r}"
-        )
-
-    M = X.T / jnp.sqrt(jnp.asarray(n - 1, dtype=_F32))  # (p, n)
-    C = M @ M.T                                          # sample cov (p, p)
-    evals, evecs = jnp.linalg.eigh(C)                    # ascending order
-
-    # top-r eigenpairs, descending
-    s2 = evals[::-1][:r]
-    U = evecs[:, ::-1][:, :r]
-
-    # mean trailing eigenvalue (trace identity for the discarded
-    # spectrum; exactly min(n - 1, p) - r trailing eigenvalues can be
-    # nonzero for column-centered X)
-    tail = jnp.trace(C) - s2.sum()
-    sigma2_hat = jnp.maximum(tail / (min(n - 1, p) - r), 0.0)
-
-    B0 = U * jnp.sqrt(jnp.maximum(s2 - sigma2_hat, 0.0))[None, :]
-    return B0, float(sigma2_hat)
-
-
-def _initial_loadings(B0: jax.Array, p: int, K: int, r: int) -> jax.Array:
-    """Assemble the (p, K) starting B, keeping inactive columns non-zero.
-
-    ``Initialization`` only provides the first r columns.  The remaining
-    K-r columns used to start at exactly 0; at B_jk = 0 the inverse-
-    Gaussian parameterization of the conditional
-    pi(tau_jk^2, v_jk | lambda_k, B_jk) degenerates (the mean parameters
-    of both InvGauss draws blow up, although the conditional itself has
-    the proper Gamma limits tau_jk^2 | v_jk ~ Ga(1/2, 1/(2 v_jk^2)) and
-    v_jk ~ Ga(1/2, 1/4)), and ``shrinkage`` then relied on a
-    ``finfo.tiny`` floor.  A tiny deterministic alternating jitter
-    (order eps * max|B0|) keeps the first sweep at a proper, generic point
-    of the parameter space; it is far below the active loadings and is
-    forgotten after a few sweeps.  No RNG key is consumed, so fixed-seed
-    chains keep their key schedule.
-    """
-    B = jnp.zeros((p, K), dtype=_F32).at[:, :r].set(B0)
-    if K > r:
-        scale = jnp.maximum(jnp.max(jnp.abs(B0)), _F32(1.0))
-        jitter = jnp.finfo(_F32).eps * scale
-        cols = jnp.arange(K, dtype=jnp.int32)[None, :]
-        rows = jnp.arange(p, dtype=jnp.int32)[:, None]
-        signs = jnp.where((rows + cols) % 2 == 0, _F32(1.0), _F32(-1.0))
-        B = B + jnp.where(cols < r, _F32(0.0), jitter * signs)
-    return B
 
 
 def _accept_chi2(
@@ -364,8 +269,8 @@ def _audit_host(arrs: tuple[np.ndarray, ...], upto: int) -> None:
 def GS_LH(
     X: jax.Array,
     K: int,
-    a: float = 10.0,
-    c1: float = 2.3,
+    a: float = 4.0,
+    c1: float = 2.5,
     c2: float = 1.0,
     a_sigma: float = 1.0,
     b_sigma: float = 1.0,
@@ -377,7 +282,7 @@ def GS_LH(
     graph: bool = False,
     chi2_max_normals: int = 8_000_000,
     chi2_chunk_elems: int = 1 << 22,
-    init_method: str = "principal_factor",
+    init_method: str = "spectral_varimax",
     init_seed: int = 2026,
 ) -> dict:
     r"""Gibbs sampler for the L_{1/2}-shrunk Bayesian factor model (JAX).
@@ -403,8 +308,8 @@ def GS_LH(
         must be an integer >= 1 (integral floats are coerced).
     a, c1, c2 : float
         Hyperparameters of the L_{1/2} prior's lambda hyperprior
-        Ga(a + k^{c_1}, k^{-c_2}); all must be > 0.  Defaults a = 10,
-        c1 = 2.3, c2 = 1.0 satisfy the theory conditions a >= 4 and
+        Ga(a + k^{c_1}, k^{-c_2}); all must be > 0.  Defaults a = 4,
+        c1 = 2.5, c2 = 1.0 satisfy the theory conditions a >= 4 and
         q = 4(c1 + c2) > 1; violating them triggers a UserWarning
         (the sampler on the K-truncated model remains valid, but the
         paper's asymptotic theory need not apply).
@@ -451,16 +356,13 @@ def GS_LH(
         Maximum element count of one chi-square sampling chunk (about
         16 MB in float32), bounding the transient device memory of the
         GPU approximation.
-    init_method : {"principal_factor", "spectral_varimax"}, default "principal_factor"
-        Starting values for the loading matrix and noise variances.
-        The principal-factor start uses a common noise variance and
-        requires min(n, p) >= 3. The spectral-varimax start rotates the
-        retained spectral loadings, orders the columns by their shrinkage
-        statistic and uses a residual variance seed for each variable.
+    init_method : {"spectral_varimax"}, default "spectral_varimax"
+        The spectral-varimax start rotates the retained spectral loadings,
+        orders the columns and uses residual variances for the noise.
         It requires n >= 2 and nonconstant variables.
     init_seed : nonnegative int, default 2026
-        NumPy seed used by spectral_varimax for columns beyond the
-        numerical data rank. The principal-factor start ignores it.
+        Controls extra spectral loading columns beyond the numerical rank
+        of X, independently of the sweep seed.
 
     Returns
     -------
@@ -482,13 +384,7 @@ def GS_LH(
         "chi2_normals": int, estimated normal draws of the chi2 path
                     (0 when exact).
 
-    The default principal-factor initialization (see Initialization) starts
-    with r = min(K, min(n, p) - 2) leading factors; remaining columns of
-    B start at a tiny deterministic jitter (not exact zero, where the
-    conditional's inverse-Gaussian parameterization degenerates; see
-    _initial_loadings), and
-    every sigma_j^2 starts at the noise-floor estimate.  Memory note: the
-    B chain costs S*p*K*4 bytes in float32 on the host -- use thinning for
+    The B chain costs S*p*K*4 bytes in float32 on the host -- use thinning for
     very large p.  Device memory note:
     _chunk_sizes bounds only the per-chunk COLLECTED draws; one sweep's
     device workspace is O(p*K^2) (batched Cholesky of the p whitening
@@ -522,10 +418,8 @@ def GS_LH(
     device audit).  A non-finite state raises FloatingPointError instead
     of silently contaminating the chain.
     """
-    if not isinstance(init_method, str) or init_method not in (
-        "principal_factor", "spectral_varimax",
-    ):
-        raise ValueError("init_method must be 'principal_factor' or 'spectral_varimax'")
+    if not isinstance(init_method, str) or init_method != "spectral_varimax":
+        raise ValueError("init_method must be 'spectral_varimax'")
     # Deterministic/scalar control arguments are validated before any chain
     # work.  bool is an int subclass in Python; reject it explicitly so that
     # e.g. max_iter=True cannot silently mean one sweep.
@@ -617,24 +511,11 @@ def GS_LH(
     weight1, weight2 = k ** c1, k ** c2
 
     # ---- initialize ---------------------------------------------------------
-    if init_method == "principal_factor":
-        if min(n, p) < 3:
-            raise ValueError(
-                f"need min(n, p) >= 3 for initialization, got (n, p) = ({n}, {p})"
-            )
-        r = min(K, min(n, p) - 2)
-        B0, s2_0 = Initialization(X, r)
-        B = _initial_loadings(B0, p, K, r)
-        sigma2 = jnp.full((p,), s2_0, dtype=_F32)
-        initialization_info = {"method": init_method, "initial_rank": r}
-    else:
-        from .._spectral import spectral_seeds
-
-        B_seed, noise_seed, _, _, initialization_info = spectral_seeds(
-            X, K, seed=init_seed, dtype=np.dtype(np.float32), varimax=True,
-        )
-        B = jnp.asarray(B_seed, dtype=_F32)
-        sigma2 = jnp.asarray(noise_seed, dtype=_F32)
+    B_seed, noise_seed, _, _, initialization_info = spectral_seeds(
+        X, K, seed=init_seed, dtype=np.dtype(np.float32), varimax=True,
+    )
+    B = jnp.asarray(B_seed, dtype=_F32)
+    sigma2 = jnp.asarray(noise_seed, dtype=_F32)
 
     n_keep = (n_iter - burn_in) // thin
 

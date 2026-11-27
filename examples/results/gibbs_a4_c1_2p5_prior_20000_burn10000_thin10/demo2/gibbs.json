@@ -1,0 +1,178 @@
+{
+  "configuration": {
+    "demo": 2,
+    "data_seed": 12,
+    "true_rank": 5,
+    "method": "gibbs",
+    "shape": [
+      100,
+      1000
+    ],
+    "fit": {
+      "K": 50,
+      "a": 4.0,
+      "c1": 2.5,
+      "c2": 1.0,
+      "a_sigma": 1.0,
+      "b_sigma": 1.0,
+      "center": true,
+      "n_iter": 20000,
+      "burn_in": 10000,
+      "thin": 10,
+      "seed": 2026,
+      "init_method": "prior",
+      "init_seed": 2026,
+      "verbose": true
+    }
+  },
+  "data_sha256": {
+    "X": "d418dffbe32cb09b19c4aa37c9e982ebbbcba3abe6c1b7e6f7cc202efa69e3e7",
+    "loadings": "46551c9d1c260885fe1ac8c102775542ce4984d9e63c4aded169040a770bfecd",
+    "variances": "3a57be97d178a04bd4dfd719a833793103be6a347cf91b6fef2e99b546623a3a",
+    "covariance": "75d55d4691582f7b66a54f2f43d6a92b0b4db2490d4c933e8e5d79feee873219"
+  },
+  "dataset_comparison": {
+    "historical_x_sha256": "8b8b7847b075fc520571b144c431ffc1d7aec8a72b5c9035731cfadb26071a08",
+    "observed_x_sha256": "d418dffbe32cb09b19c4aa37c9e982ebbbcba3abe6c1b7e6f7cc202efa69e3e7",
+    "observed_x_exact_match": false,
+    "truth_hashes_match": true,
+    "dataset_generator": "examples.rsr_comparison.demo_data, NumPy 2.5.5, macOS 27.2.1 Accelerate",
+    "baseline_X_sha256_match": false
+  },
+  "generated_utc": "2026-11-27T03:28:00.765125+00:00",
+  "environment": {
+    "python": "3.14.7",
+    "numpy": "2.5.3",
+    "jax": "0.11.2",
+    "jaxlib": "0.11.2",
+    "backend": "cpu",
+    "device": "cpu:0",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "fit": {
+    "n_draws": 1000,
+    "seed": 2026,
+    "fit_wall_sec": 689.7869325000011,
+    "scan_sec": 684.2250627499998,
+    "gamma_mode": "exact",
+    "dtype": "float32",
+    "initialization": {
+      "method": "prior",
+      "seed": 2026,
+      "precision": "float32"
+    }
+  },
+  "metrics": {
+    "n_factors_credible": 3,
+    "active_factor_indices_1_based": [
+      1,
+      2,
+      3
+    ],
+    "active_loading_entries_per_column": [
+      243,
+      536,
+      266,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "credible_interval": {
+      "level": 0.95,
+      "interval": "hpd",
+      "use_aligned": false
+    },
+    "covariance_posterior_mean_frobenius": 139.51451373492122,
+    "covariance_posterior_mean_relative_frobenius": 0.5140156214816498,
+    "covariance_support": {
+      "0.0001": {
+        "tp": 213692,
+        "fp": 284234,
+        "fn": 109,
+        "tn": 1465,
+        "fdr": 0.5708358270104393,
+        "fndr": 0.06925031766200762
+      },
+      "0.01": {
+        "tp": 201434,
+        "fp": 202574,
+        "fn": 12367,
+        "tn": 83125,
+        "fdr": 0.5014108631512247,
+        "fndr": 0.1295082310560047
+      }
+    }
+  },
+  "ess": {
+    "method": "bulk",
+    "use_aligned": false,
+    "n_chains": 1,
+    "n_draws": 1000,
+    "B": {
+      "min": 8.959465735809312,
+      "median": 968.0671802298742,
+      "mean": 950.1839220381504,
+      "max": 1291.8047754954655,
+      "n_entries": 50000,
+      "n_below_400": 706,
+      "n_draws": 1000
+    },
+    "sigma2": {
+      "min": 537.3868137199445,
+      "median": 960.028904844368,
+      "mean": 949.1511350635096,
+      "max": 1235.6504454204799,
+      "n_entries": 1000,
+      "n_below_400": 0,
+      "n_draws": 1000
+    }
+  },
+  "postprocessing": {
+    "duration_sec": 16.528548415999467,
+    "script_sha256": "024f2912e889342c7493465c7e5ba8d11f173e47b16f8528e5950691c021b756"
+  }
+}

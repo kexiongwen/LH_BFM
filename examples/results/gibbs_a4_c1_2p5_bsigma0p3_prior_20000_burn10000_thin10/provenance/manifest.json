@@ -1,0 +1,171 @@
+{
+  "schema_version": 2,
+  "claim_id": "prior_gibbs_matched_bsigma03_vs_1",
+  "repository": {
+    "commit": "57f74c3c2aca90b44b0210f0917854c389223ef6",
+    "dirty": true
+  },
+  "command": [
+    "/usr/bin/env",
+    "PYTHONPATH=.",
+    "/opt/miniconda3/bin/python",
+    "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/provenance/summary.py"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "Python",
+        "version": "3.14.7"
+      },
+      {
+        "name": "numpy",
+        "version": "2.5.3"
+      },
+      {
+        "name": "jax",
+        "version": "0.11.2"
+      },
+      {
+        "name": "jaxlib",
+        "version": "0.11.2"
+      },
+      {
+        "name": "scipy",
+        "version": "1.18.1"
+      }
+    ],
+    "hardware": "arm64",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "mathematics": {
+    "assertion_tested": "Each row in the saved summaries reproduces the reported Gibbs metrics; the two runs per demo share exact observed data, truth hashes and all configured settings except b_sigma.",
+    "coefficient_domain": "Exact integer support counts, machine floating-point estimates of posterior means and diagnostics.",
+    "conventions": "One prior-initialized chain per setting and demo; 95 percent HPD intervals on raw signed loadings; unique off-diagonal covariance pairs; bulk ESS.",
+    "inputs": [
+      "Four run records, two saved observations, and the previous summary table."
+    ],
+    "bounds": {
+      "demo": [
+        1,
+        2
+      ],
+      "n": 100,
+      "p": [
+        1956,
+        1000
+      ],
+      "K": 50,
+      "b_sigma": [
+        1,
+        0.3
+      ],
+      "n_iter": 20000,
+      "burn_in": 10000,
+      "thin": 10,
+      "draws": 1000,
+      "thresholds": [
+        0.0001,
+        0.01
+      ]
+    },
+    "non_claims": [
+      "A single finite chain per configuration does not establish convergence or variability across repetitions."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-11-27T05:01:15.960527+00:00",
+    "runtime_seconds": 1.6470702089973202,
+    "exit_status": 0,
+    "status": "completed",
+    "timeout_seconds": 120,
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": null
+    }
+  },
+  "input_artifacts": [
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo1/gibbs.json",
+      "sha256": "1f7f33d713c4666387b23c590c0d330318d33de63be0b61f23e4983050df9a6a",
+      "sha256_after": "1f7f33d713c4666387b23c590c0d330318d33de63be0b61f23e4983050df9a6a"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo2/gibbs.json",
+      "sha256": "a572cc5277de870387825a7c1fe30dc3e8e6d031e4597c1e3fec30f04649d9d5",
+      "sha256_after": "a572cc5277de870387825a7c1fe30dc3e8e6d031e4597c1e3fec30f04649d9d5"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/demo1/gibbs.json",
+      "sha256": "21a30da35cde9a4d2164ad4e14df523ebaf0e505024684896c5b2f9e4d40d916",
+      "sha256_after": "21a30da35cde9a4d2164ad4e14df523ebaf0e505024684896c5b2f9e4d40d916"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/demo2/gibbs.json",
+      "sha256": "6e9b86e3f9c123633eb688429e4b96fd8f24cc84710eb25f46d52678c97ca1f2",
+      "sha256_after": "6e9b86e3f9c123633eb688429e4b96fd8f24cc84710eb25f46d52678c97ca1f2"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo1/X.npy",
+      "sha256": "8f898a24143600c18e4514b9c986ded80c2011da1df58e718409bbf404b64c79",
+      "sha256_after": "8f898a24143600c18e4514b9c986ded80c2011da1df58e718409bbf404b64c79"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/demo2/X.npy",
+      "sha256": "ec847156624678d7f1acb414bc60508b9444363606c8dead9d2d6137062a5f17",
+      "sha256_after": "ec847156624678d7f1acb414bc60508b9444363606c8dead9d2d6137062a5f17"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/summary.csv",
+      "sha256": "1acc60e5b150cb0615d461a62d2193d887ed68f6ca947907adf4fe9eb9d823d5",
+      "sha256_after": "1acc60e5b150cb0615d461a62d2193d887ed68f6ca947907adf4fe9eb9d823d5"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_prior_20000_burn10000_thin10/provenance/summary.py",
+      "sha256": "cc754753343ea881d0cab410bd9bce31f1f1ec8c9125c39f2d3fdbc6ef8e15be",
+      "sha256_after": "cc754753343ea881d0cab410bd9bce31f1f1ec8c9125c39f2d3fdbc6ef8e15be"
+    },
+    {
+      "path": "examples/rsr_comparison.py",
+      "sha256": "a8d7d6454d768d02c8be9fa74f5f63eb863d7b1bd6860729109480b0246f8d4b",
+      "sha256_after": "a8d7d6454d768d02c8be9fa74f5f63eb863d7b1bd6860729109480b0246f8d4b"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/provenance/summary.py",
+      "sha256": "eed83039652f23bc044d31317ae9284f445edc9427e811f37002012b69d7292d",
+      "sha256_after": "eed83039652f23bc044d31317ae9284f445edc9427e811f37002012b69d7292d"
+    }
+  ],
+  "declared_results": [
+    "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/summary.csv",
+    "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/comparison.csv"
+  ],
+  "outputs": [
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/summary.csv",
+      "sha256": "686b282fd1ef2e055954af0bbe764d7fa118e8be464befab52846e42334aae55",
+      "kind": "result"
+    },
+    {
+      "path": "examples/results/gibbs_a4_c1_2p5_bsigma0p3_prior_20000_burn10000_thin10/comparison.csv",
+      "sha256": "0a69b5529adfa1b18fcee0a690e87a6978df7c69420f71fbfc51af6c4ba40de2",
+      "kind": "result"
+    }
+  ],
+  "checks": [
+    "Input hashes before and after aggregation match.",
+    "The only configuration difference in each demo is b_sigma; observed X hashes match archived .npy values and simulation truth digests are identical.",
+    "HPD counts and ESS dimensions agree with the model, both thresholds partition the strict upper triangle, and the reported rates reproduce from integer counts.",
+    "All saved baseline CSV cells match their underlying JSON records; both new tables were reopened and compared field by field."
+  ],
+  "result": "Two new summary rows and four matched comparison rows were validated.",
+  "residual_risks": [
+    "This manifest covers summary and comparison from saved experiment records. Chain configurations and sampler outcomes are recorded in demo1/gibbs.json and demo2/gibbs.json."
+  ]
+}
